@@ -9,7 +9,7 @@ import {
   getFoodProfile, listKitchens, listMenu, listWeights, placeOrder,
 } from '../../lib/queries';
 import { feedPlan, portionForRecipe } from '../../lib/feeding';
-import type { Kitchen, MenuItem } from '../../lib/database.types';
+import type { Kitchen, MenuItem } from '../../lib/types';
 
 export default function KitchenMenu() {
   const { kitchenId } = useLocalSearchParams<{ kitchenId: string }>();

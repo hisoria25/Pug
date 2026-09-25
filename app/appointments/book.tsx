@@ -4,7 +4,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Button, Card, Field, H3, Loading, P, Screen } from '../../components/ui';
 import { usePets } from '../../lib/pet';
 import { linkedClinicIds, listClinics, requestAppointment } from '../../lib/queries';
-import type { Clinic } from '../../lib/database.types';
+import type { Clinic } from '../../lib/types';
 import { useTheme } from '../../theme';
 
 export default function BookAppointment() {

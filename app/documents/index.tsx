@@ -8,7 +8,7 @@ import { usePets } from '../../lib/pet';
 import { addDocument, deleteDocument, listDocuments } from '../../lib/queries';
 import { pickAndUploadDocument, getSignedDocUrl } from '../../lib/storage';
 import { fmtDate, todayISO } from '../../lib/dates';
-import type { Doc } from '../../lib/database.types';
+import type { Doc } from '../../lib/types';
 
 const DOC_KINDS = ['vaccination', 'licence', 'insurance', 'health_cert', 'import_permit', 'other'];
 

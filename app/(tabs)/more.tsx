@@ -6,12 +6,13 @@ import { useAuth } from '../../lib/auth';
 import { usePets } from '../../lib/pet';
 import { getMyProfile } from '../../lib/queries';
 import { ageMonths } from '../../lib/feeding';
+import type { Profile } from '../../lib/types';
 
 export default function More() {
   const { signOut } = useAuth();
   const { pets, activePet, setActivePet } = usePets();
   const router = useRouter();
-  const [profile, setProfile] = useState<any>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
 
   useFocusEffect(useCallback(() => { getMyProfile().then(setProfile); }, []));
 

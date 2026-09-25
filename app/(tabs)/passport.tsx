@@ -12,7 +12,7 @@ import { pickAndUploadPetPhoto } from '../../lib/storage';
 import { dueTone, fmtDate, todayISO } from '../../lib/dates';
 import { ageMonths } from '../../lib/feeding';
 import { useTheme } from '../../theme';
-import type { Vaccination, Weight } from '../../lib/database.types';
+import type { Vaccination, Weight } from '../../lib/types';
 
 export default function Passport() {
   const { activePet, loading, refresh } = usePets();

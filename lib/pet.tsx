@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import type { Pet } from './database.types';
+import type { Pet } from './types';
 import { listPets } from './queries';
 import { useAuth } from './auth';
 

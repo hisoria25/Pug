@@ -12,6 +12,9 @@ ios/
 android/
 *.orig.*
 
+# supabase CLI local state
+supabase/.temp/
+
 # env & secrets
 .env
 .env.local

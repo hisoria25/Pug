@@ -7,7 +7,7 @@ import {
   appointmentTimeline, cancelAppointment, visitForAppointment,
 } from '../../lib/queries';
 import { fmtDate } from '../../lib/dates';
-import type { Appointment, AppointmentEvent, Medication, Reminder, VetVisit } from '../../lib/database.types';
+import type { Appointment, AppointmentEvent, Medication, Reminder, VetVisit } from '../../lib/types';
 
 export default function AppointmentDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();

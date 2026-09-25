@@ -1,12 +1,12 @@
 import { supabase } from './supabase';
 import type {
-  Appointment, Clinic, FoodProfile, Kitchen, MealLog, MenuItem, Order,
-  Pet, Reminder, Vaccination, Weight,
-} from './database.types';
+  Appointment, Clinic, Doc, FoodProfile, Kitchen, MealLog, MenuItem, Order,
+  Pet, Profile, Reminder, Vaccination, Weight,
+} from './types';
 
 /* ----------------------------- profile / pets ----------------------------- */
 
-export async function getMyProfile() {
+export async function getMyProfile(): Promise<Profile | null> {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) return null;
   const { data, error } = await supabase.from('profiles').select('*').eq('id', u.user.id).single();
@@ -300,14 +300,14 @@ export async function deleteReminder(id: string) {
 
 /* -------------------------------- documents -------------------------- */
 
-export async function listDocuments(petId: string): Promise<import('./database.types').Doc[]> {
+export async function listDocuments(petId: string): Promise<Doc[]> {
   const { data, error } = await supabase
     .from('documents').select('*').eq('pet_id', petId).order('created_at', { ascending: false });
   if (error) throw error;
   return data ?? [];
 }
 
-export async function addDocument(doc: Partial<import('./database.types').Doc>) {
+export async function addDocument(doc: Partial<Doc>) {
   const { error } = await supabase.from('documents').insert(doc);
   if (error) throw error;
 }

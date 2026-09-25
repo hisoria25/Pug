@@ -5,7 +5,7 @@ import { Button, Card, Chip, H3, Loading, P, RowItem, Screen } from '../../compo
 import { usePets } from '../../lib/pet';
 import { listAppointments } from '../../lib/queries';
 import { fmtDate } from '../../lib/dates';
-import type { Appointment } from '../../lib/database.types';
+import type { Appointment } from '../../lib/types';
 
 const TONE: Record<Appointment['status'], 'ok' | 'soon' | 'over' | 'muted' | 'info'> = {
   requested: 'soon',

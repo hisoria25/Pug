@@ -4,7 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Button, Card, Chip, Disclaimer, H2, H3, Loading, P, RowItem, Screen } from '../../components/ui';
 import { usePets } from '../../lib/pet';
 import { linkClinic, linkedClinicIds, listClinics } from '../../lib/queries';
-import type { Clinic } from '../../lib/database.types';
+import type { Clinic } from '../../lib/types';
 
 export default function Vets() {
   const { activePet, loading } = usePets();

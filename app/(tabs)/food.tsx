@@ -12,7 +12,7 @@ import {
 import { feedPlan } from '../../lib/feeding';
 import { daysUntil, todayISO } from '../../lib/dates';
 import { useTheme } from '../../theme';
-import type { FoodProfile, Kitchen, MealLog, Order } from '../../lib/database.types';
+import type { FoodProfile, Kitchen, MealLog, Order } from '../../lib/types';
 
 export default function Food() {
   const { activePet, loading } = usePets();
