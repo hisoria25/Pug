@@ -774,6 +774,7 @@ export type Database = {
           neutered: boolean
           owner_id: string
           photo_url: string | null
+          qr_enabled: boolean
           sex: string | null
           species: string
           updated_at: string
@@ -793,6 +794,7 @@ export type Database = {
           neutered?: boolean
           owner_id: string
           photo_url?: string | null
+          qr_enabled?: boolean
           sex?: string | null
           species?: string
           updated_at?: string
@@ -812,6 +814,7 @@ export type Database = {
           neutered?: boolean
           owner_id?: string
           photo_url?: string | null
+          qr_enabled?: boolean
           sex?: string | null
           species?: string
           updated_at?: string
@@ -1075,6 +1078,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_pet_tag: {
+        Args: { p_pet_id: string }
+        Returns: {
+          name: string
+          owner_phone: string
+        }[]
+      }
       kitchen_can_see_pet: { Args: { p_pet: string }; Returns: boolean }
       my_role: {
         Args: never

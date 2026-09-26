@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
-import { Alert, Image, Pressable, View } from 'react-native';
+import { Alert, Image, Platform, Pressable, Share, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import QRCode from 'react-native-qrcode-svg';
 import {
   Button, Card, Chip, Field, H2, H3, Loading, P, RowItem, Screen, StatTile,
 } from '../../components/ui';
@@ -20,6 +21,7 @@ export default function Passport() {
   const [vax, setVax] = useState<Vaccination[]>([]);
   const [weights, setWeights] = useState<Weight[]>([]);
   const [docsCount, setDocsCount] = useState(0);
+  const [togglingTag, setTogglingTag] = useState(false);
   const [showVax, setShowVax] = useState(false);
   const [showWeight, setShowWeight] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
@@ -116,6 +118,29 @@ export default function Passport() {
     await addWeight(activePet.id, kg, todayISO());
     setWKg(''); setShowWeight(false);
     load();
+  }
+
+  const webOrigin = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : null;
+  const tagBase = process.env.EXPO_PUBLIC_WEB_BASE_URL || webOrigin || 'https://pugpassport.app';
+  const tagUrl = activePet ? `${tagBase}/pet/${activePet.id}` : '';
+
+  async function toggleTag() {
+    if (!activePet) return;
+    setTogglingTag(true);
+    try {
+      await updatePet(activePet.id, { qr_enabled: !activePet.qr_enabled });
+      await refresh();
+    } catch (e: any) {
+      Alert.alert('Could not update', e.message ?? String(e));
+    } finally {
+      setTogglingTag(false);
+    }
+  }
+
+  async function shareTag() {
+    try {
+      await Share.share({ message: `${activePet!.name}'s Pug Passport tag: ${tagUrl}` });
+    } catch {}
   }
 
   return (
@@ -238,6 +263,30 @@ export default function Passport() {
         })}
         {vax.length === 0 && !showVax && (
           <P dim>Photograph each page of the paper booklet, then add the core vaccines (DHPP) and rabies with their dates.</P>
+        )}
+      </Card>
+
+      <Card>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <H3>Lost-pet QR tag</H3>
+          <Button
+            title={activePet.qr_enabled ? 'Turn off' : 'Turn on'}
+            onPress={toggleTag}
+            loading={togglingTag}
+          />
+        </View>
+        <P dim>
+          When on, anyone who scans this tag sees only {activePet.name}&rsquo;s name and your phone
+          number, with a one-tap call button — nothing else about {activePet.name} or you.
+        </P>
+        {activePet.qr_enabled && (
+          <View style={{ alignItems: 'center', gap: 10, marginTop: 12 }}>
+            <View style={{ backgroundColor: '#FFFFFF', padding: 12, borderRadius: 12 }}>
+              <QRCode value={tagUrl} size={160} />
+            </View>
+            <P dim>{tagUrl}</P>
+            <Button title="Share tag link" variant="primary" onPress={shareTag} />
+          </View>
         )}
       </Card>
     </Screen>
