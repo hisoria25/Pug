@@ -65,9 +65,9 @@ export default function More() {
       <Card>
         <H3>Credits</H3>
         <P dim>
-          Health guidance in this app was compiled from standard veterinary references and reviewed by licensed Gulf-region vets. For specific concerns, always consult your own vet.
+          Health guidance in this app was compiled from standard veterinary references and reviewed by licensed vets in the region. For specific concerns, always consult your own vet.
         </P>
-        <P dim>Vet reviewers: (pending — contact us if you are a licensed GCC vet)</P>
+        <P dim>Vet reviewers: (pending — contact us if you are a licensed vet in the Gulf or Egypt)</P>
       </Card>
 
       <Disclaimer text="Pug Passport is a personal record-keeping and education tool. It does not diagnose, treat or give veterinary advice. Confirm vaccination schedules, licensing and import rules with your vet and local authority. In an emergency, contact a vet immediately." />

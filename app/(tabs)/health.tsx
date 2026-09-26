@@ -42,7 +42,7 @@ export default function Health() {
       <Segmented
         value={tab}
         onChange={(v) => setTab(v as Tab)}
-        options={[['plan', 'Care plan'], ['tests', 'Tests'], ['heat', 'Gulf heat']]}
+        options={[['plan', 'Care plan'], ['tests', 'Tests'], ['heat', 'Heat safety']]}
       />
 
       {tab === 'plan' && (
@@ -99,7 +99,7 @@ export default function Health() {
       {tab === 'heat' && (
         <>
           <Card style={{ borderColor: t.crit }}>
-            <H3>Gulf heat &amp; your pug</H3>
+            <H3>Heat safety &amp; your pug</H3>
             <P dim>{HEAT.lead}</P>
           </Card>
           <Card>

@@ -12,10 +12,10 @@ export const CARE_PLAN: CareStage[] = [
     items: [
       { key: 'pup_exam', title: 'First full vet exam', freq: 'Once, around 6–8 weeks', why: 'The vet listens to the heart and checks the palate, nostrils (stenotic nares), navel, knees and eyes.', test: 'General physical examination' },
       { key: 'pup_core', title: 'Core vaccination series (DHPP)', freq: 'Every 2–4 weeks, ~6–8 wks until ~16 wks', why: 'Protects against distemper, hepatitis, parvovirus and parainfluenza.', test: 'DHPP / DAPP vaccine' },
-      { key: 'pup_rabies', title: 'Rabies vaccination', freq: 'Usually from 12 weeks — follow local law', why: 'Required to licence your pug and for any future travel in the GCC.', test: 'Rabies vaccine' },
+      { key: 'pup_rabies', title: 'Rabies vaccination', freq: 'Usually from 12 weeks — follow local law', why: 'Required to licence your pug and for any future travel abroad.', test: 'Rabies vaccine' },
       { key: 'pup_worm', title: 'Deworming', freq: 'Every 2 weeks to 12 wks, then monthly to 6 months', why: 'Puppies commonly carry intestinal worms.', test: 'Faecal (stool) test' },
       { key: 'pup_chip', title: 'Microchip', freq: 'Once, early', why: 'Required for licensing and travel; permanent ID if lost.', test: 'Microchip implant + registration' },
-      { key: 'pup_prev', title: 'Start flea, tick & worm prevention', freq: 'Monthly, all year', why: 'Year-round risk in the Gulf climate.', test: 'Parasite-prevention plan' },
+      { key: 'pup_prev', title: 'Start flea, tick & worm prevention', freq: 'Monthly, all year', why: 'Year-round risk in hot climates.', test: 'Parasite-prevention plan' },
       { key: 'pup_air', title: 'Check the breathing early (BOAS)', freq: 'Every puppy visit', why: 'Noisy breathing or heat intolerance can mean a narrowed airway — early surgery helps most.', test: 'Airway / BOAS assessment' },
       { key: 'pup_lean', title: 'Keep the puppy lean', freq: 'Ongoing', why: 'Extra weight worsens breathing and joints for life.', test: 'Body condition score' },
     ],
@@ -27,7 +27,7 @@ export const CARE_PLAN: CareStage[] = [
     items: [
       { key: 'ad_well', title: 'Wellness examination', freq: 'Every 12 months (6 is better)', why: 'Full physical, weight, dental look, heart and lungs.', test: 'General physical examination' },
       { key: 'ad_vax', title: 'Booster vaccinations / titres', freq: 'Yearly, or per schedule', why: 'Also needed to renew your municipality pet licence.', test: 'Boosters, or an antibody titre test' },
-      { key: 'ad_hw', title: 'Parasite prevention + heartworm test', freq: 'Monthly prevention; test yearly', why: 'Heartworm is present in parts of the Gulf.', test: 'Heartworm antigen test' },
+      { key: 'ad_hw', title: 'Parasite prevention + heartworm test', freq: 'Monthly prevention; test yearly', why: 'Heartworm is present in parts of the region.', test: 'Heartworm antigen test' },
       { key: 'ad_boas', title: 'Breathing (BOAS) assessment', freq: 'Every year', why: 'Grades how much the flat face blocks breathing.', test: 'BOAS functional grading / exercise-tolerance test' },
       { key: 'ad_eye', title: 'Eye check', freq: 'Every year', why: 'Pugs are prone to dry eye, corneal ulcers and pigment spread.', test: 'Schirmer Tear Test (STT) + fluorescein stain' },
       { key: 'ad_skin', title: 'Skin-fold & skin check', freq: 'Every visit + weekly at home', why: 'Nose rope and body folds trap moisture and yeast.', test: 'Skin cytology if inflamed' },
@@ -58,7 +58,7 @@ export const CARE_PLAN: CareStage[] = [
 
 export const TESTS: { n: string; d: string }[] = [
   { n: 'DHPP / DAPP', d: 'Core combination vaccine: distemper, adenovirus (hepatitis), parvovirus, parainfluenza.' },
-  { n: 'Rabies vaccine', d: 'Required for GCC pet licences and travel. From ~12 weeks, then boosted on schedule.' },
+  { n: 'Rabies vaccine', d: 'Required for pet licences and travel in most countries. From ~12 weeks, then boosted on schedule.' },
   { n: 'Rabies antibody titre (RNATT / FAVN)', d: 'Blood test proving rabies immunity — needed to move a dog to many countries, with strict timing.' },
   { n: 'Faecal (stool) test', d: 'Checks for intestinal worms and protozoa.' },
   { n: 'Heartworm antigen test', d: 'Yearly blood test before continuing heartworm prevention.' },
@@ -79,7 +79,7 @@ export const TESTS: { n: string; d: string }[] = [
 
 export const HEAT = {
   lead:
-    'Pugs cannot cool themselves well. In a Gulf summer, heatstroke can happen in minutes — and it can be fatal even after your pug seems to have recovered.',
+    'Pugs cannot cool themselves well. In a hot climate summer, heatstroke can happen in minutes — and it can be fatal even after your pug seems to have recovered.',
   dos: [
     'From May to September, walk only at dawn or late at night. Press the back of your hand to the pavement for 7 seconds — too hot for you, it burns their paws.',
     'Keep your pug in air conditioning. Always have fresh water; a cooling mat helps.',

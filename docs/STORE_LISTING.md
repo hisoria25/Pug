@@ -12,7 +12,7 @@ Fill the `<>` placeholders. Character limits are noted; both stores reject overl
 
 **Promotional text** (max 170, editable anytime without review)
 ```
-Never lose the vaccination booklet again. Records, reminders, the tests a pug needs at every age, Gulf-heat safety, and fresh-food delivery — in one place.
+Never lose the vaccination booklet again. Records, reminders, the tests a pug needs at every age, hot-climate heat safety, and fresh-food delivery — in one place.
 ```
 
 **Keywords** (max 100 chars, comma-separated, NO spaces)
@@ -35,7 +35,7 @@ Passport
 Health, made specific to pugs
 • An age-based care plan (puppy / adult / senior) that tells you what a pug needs and the exact name of each test — BOAS airway grading, Schirmer Tear Test, patella check, senior blood panel, and more.
 • A plain-English glossary so you understand what the vet is talking about.
-• Gulf-heat guidance built for flat-faced dogs: safe walk times, warning signs, and first aid.
+• Heat-safety guidance built for flat-faced dogs: safe walk times, warning signs, and first aid.
 • A never-feed list of foods that are dangerous for dogs.
 
 Food
@@ -115,7 +115,7 @@ Vaccination records, pug care plan, feeding, vet visits and reminders — one pl
 **Privacy Policy URL** — `https://<yourdomain>/privacy`
 **Contact email** — `support@<yourdomain>`
 
-**Countries** — start with United Arab Emirates, Saudi Arabia, Qatar, Kuwait, Bahrain, Oman (add more later).
+**Countries** — start with United Arab Emirates, Saudi Arabia, Qatar, Kuwait, Bahrain, Oman, Egypt (add more later).
 
 ---
 

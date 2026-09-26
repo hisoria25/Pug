@@ -52,7 +52,7 @@ First launch: create an account → add your pug → you land on the tabs.
 | Onboarding (first pet + city) | ✅ |
 | **Today** – reminders, heat card, food summary, appointments entry | ✅ |
 | **Passport** – profile, weight log, vaccination records | ✅ (add) |
-| **Health** – age-based care plan (saved per pet), test glossary, Gulf-heat & toxic-foods | ✅ |
+| **Health** – age-based care plan (saved per pet), test glossary, heat-safety & toxic-foods | ✅ |
 | **Food** – feeding calculator, meal/treat log vs calorie target, feeding details | ✅ |
 | **Food delivery** – browse kitchens, menu (name + contact + price), place a one-off or weekly order portioned for the dog | ✅ |
 | **Vets** – clinic list, link a clinic to a pet, emergency call | ✅ |

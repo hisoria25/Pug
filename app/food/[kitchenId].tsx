@@ -62,10 +62,11 @@ export default function KitchenMenu() {
         gramsPerDay, priceTotal, type,
         cadence: type === 'subscription' ? 'weekly' : null,
         deliveryArea: '', packs, gramsEach, unitPrice: +unitPrice.toFixed(2),
+        currency: kitchen!.currency,
       });
       Alert.alert(
         'Order placed',
-        `${mi.name} · ${gramsPerDay} g/day · ${packs} packs · about AED ${priceTotal}. The kitchen will confirm.`,
+        `${mi.name} · ${gramsPerDay} g/day · ${packs} packs · about ${kitchen!.currency} ${priceTotal}. The kitchen will confirm.`,
         [{ text: 'Done', onPress: () => router.back() }],
       );
     } catch (e: any) {
@@ -92,7 +93,7 @@ export default function KitchenMenu() {
             {!!mi.description && <P dim>{mi.description}</P>}
             <View style={{ marginTop: 6, gap: 2 }}>
               <P dim>{mi.protein ?? '—'} · {mi.kcal_per_kg ?? '?'} kcal/kg{mi.allergens && mi.allergens !== '—' ? ` · contains ${mi.allergens}` : ''}</P>
-              {grams && <P dim>{activePet.name}: ~{grams} g/day{perDay ? ` · about AED ${perDay.toFixed(0)}/day` : ''}</P>}
+              {grams && <P dim>{activePet.name}: ~{grams} g/day{perDay ? ` · about ${kitchen.currency} ${perDay.toFixed(0)}/day` : ''}</P>}
               {!!mi.contact_note && <P dim>Contact: {mi.contact_note}</P>}
             </View>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>

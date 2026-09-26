@@ -262,7 +262,7 @@ export async function placeOrder(input: {
   petId: string; kitchenId: string; menuItemId: string;
   gramsPerDay: number; priceTotal: number; type: 'one_off' | 'subscription';
   cadence: 'weekly' | 'fortnightly' | null; deliveryArea: string; packs: number; gramsEach: number;
-  unitPrice: number;
+  unitPrice: number; currency: string;
 }): Promise<Order> {
   const { data: u } = await supabase.auth.getUser();
   const next = new Date();
@@ -272,7 +272,7 @@ export async function placeOrder(input: {
     .insert({
       pet_id: input.petId, owner_id: u.user!.id, kitchen_id: input.kitchenId,
       status: 'placed', type: input.type, cadence: input.cadence,
-      grams_per_day: input.gramsPerDay, price_total: input.priceTotal, currency: 'AED',
+      grams_per_day: input.gramsPerDay, price_total: input.priceTotal, currency: input.currency,
       delivery_area: input.deliveryArea,
       next_delivery: input.type === 'subscription' ? next.toISOString().slice(0, 10) : null,
       delivery_date: input.type === 'one_off' ? next.toISOString().slice(0, 10) : null,
