@@ -1,31 +1,28 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { Alert, Image, Platform, Pressable, Share, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import QRCode from 'react-native-qrcode-svg';
 import {
   Button, Card, Chip, Field, H2, H3, Loading, P, RowItem, Screen, StatTile,
 } from '../../components/ui';
-import { usePets } from '../../lib/pet';
-import {
-  addVaccination, addWeight, listDocuments, listVaccinations, listWeights, updatePet,
-} from '../../lib/queries';
+import { petsQueryKey, usePets } from '../../lib/pet';
+import { updatePet } from '../../lib/queries';
+import { useVaccinations, useAddVaccination } from '../../lib/hooks/useVaccinations';
+import { useWeights, useAddWeight } from '../../lib/hooks/useWeights';
+import { useDocuments } from '../../lib/hooks/useDocuments';
 import { pickAndUploadPetPhoto } from '../../lib/storage';
 import { dueTone, fmtDate, todayISO } from '../../lib/dates';
 import { ageMonths } from '../../lib/feeding';
 import { useTheme } from '../../theme';
-import type { Vaccination, Weight } from '../../lib/types';
+import type { Pet } from '../../lib/types';
 
 export default function Passport() {
-  const { activePet, loading, refresh } = usePets();
+  const { activePet, loading } = usePets();
   const t = useTheme();
-  const [vax, setVax] = useState<Vaccination[]>([]);
-  const [weights, setWeights] = useState<Weight[]>([]);
-  const [docsCount, setDocsCount] = useState(0);
-  const [togglingTag, setTogglingTag] = useState(false);
+  const queryClient = useQueryClient();
   const [showVax, setShowVax] = useState(false);
   const [showWeight, setShowWeight] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
-  const [uploading, setUploading] = useState(false);
 
   // vaccination form
   const [vName, setVName] = useState('');
@@ -42,15 +39,27 @@ export default function Passport() {
   const [editLicenceExp, setEditLicenceExp] = useState('');
   const [editInsurance, setEditInsurance] = useState('');
 
-  const load = useCallback(async () => {
-    if (!activePet) return;
-    setVax(await listVaccinations(activePet.id));
-    setWeights(await listWeights(activePet.id));
-    setDocsCount((await listDocuments(activePet.id)).length);
-  }, [activePet]);
+  const { data: vax = [] } = useVaccinations(activePet?.id);
+  const { data: weights = [] } = useWeights(activePet?.id);
+  const { data: docs = [] } = useDocuments(activePet?.id);
+  const addVaccination = useAddVaccination(activePet?.id);
+  const addWeight = useAddWeight(activePet?.id);
 
-  // Populate edit form when pet changes
-  const initEditForm = useCallback(() => {
+  const updatePetMutation = useMutation({
+    mutationFn: (patch: Partial<Pet>) => updatePet(activePet!.id, patch),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: petsQueryKey }),
+  });
+
+  const uploadPhotoMutation = useMutation({
+    mutationFn: async () => {
+      const url = await pickAndUploadPetPhoto(activePet!.id);
+      if (!url) return;
+      await updatePet(activePet!.id, { photo_url: url });
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: petsQueryKey }),
+  });
+
+  function initEditForm() {
     if (!activePet) return;
     setEditName(activePet.name);
     setEditDob(activePet.dob ?? '');
@@ -59,35 +68,16 @@ export default function Passport() {
     setEditLicence(activePet.license_no ?? '');
     setEditLicenceExp(activePet.license_expiry ?? '');
     setEditInsurance(activePet.insurance ?? '');
-  }, [activePet]);
-
-  useFocusEffect(useCallback(() => { load(); initEditForm(); }, [load, initEditForm]));
+  }
 
   if (loading || !activePet) return <Loading />;
   const months = ageMonths(activePet.dob);
   const ageLabel = months == null ? 'age not set' : `${Math.floor(months / 12)} yr ${months % 12} mo`;
 
-  async function handlePhotoUpload() {
-    if (!activePet) return;
-    setUploading(true);
-    try {
-      const url = await pickAndUploadPetPhoto(activePet.id);
-      if (url) {
-        await updatePet(activePet.id, { photo_url: url });
-        await refresh();
-      }
-    } catch (e: any) {
-      Alert.alert('Upload failed', e.message ?? String(e));
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  async function saveEdit() {
-    if (!activePet) return;
+  function saveEdit() {
     if (!editName.trim()) return Alert.alert('Name is required.');
-    try {
-      await updatePet(activePet.id, {
+    updatePetMutation.mutate(
+      {
         name: editName.trim(),
         dob: editDob.match(/^\d{4}-\d{2}-\d{2}$/) ? editDob : null,
         sex: editSex.trim() || null,
@@ -95,47 +85,31 @@ export default function Passport() {
         license_no: editLicence.trim() || null,
         license_expiry: editLicenceExp.match(/^\d{4}-\d{2}-\d{2}$/) ? editLicenceExp : null,
         insurance: editInsurance.trim() || null,
-      });
-      setShowEdit(false);
-      await refresh();
-    } catch (e: any) {
-      Alert.alert('Save failed', e.message ?? String(e));
-    }
+      },
+      { onSuccess: () => setShowEdit(false) },
+    );
   }
 
-  async function saveVax() {
-    if (!vName.trim() || !activePet) return Alert.alert('Enter the vaccine name.');
-    await addVaccination({
-      pet_id: activePet.id, name: vName.trim(), date_given: vDate,
-      next_due: vNext.match(/^\d{4}-\d{2}-\d{2}$/) ? vNext : null,
-    });
-    setVName(''); setVNext(''); setShowVax(false);
-    load();
+  function saveVax() {
+    if (!vName.trim()) return Alert.alert('Enter the vaccine name.');
+    addVaccination.mutate(
+      {
+        pet_id: activePet!.id, name: vName.trim(), date_given: vDate,
+        next_due: vNext.match(/^\d{4}-\d{2}-\d{2}$/) ? vNext : null,
+      },
+      { onSuccess: () => { setVName(''); setVNext(''); setShowVax(false); } },
+    );
   }
-  async function saveWeight() {
+
+  function saveWeight() {
     const kg = parseFloat(wKg);
-    if (isNaN(kg) || !activePet) return Alert.alert('Enter a weight in kg.');
-    await addWeight(activePet.id, kg, todayISO());
-    setWKg(''); setShowWeight(false);
-    load();
+    if (isNaN(kg)) return Alert.alert('Enter a weight in kg.');
+    addWeight.mutate(kg, { onSuccess: () => { setWKg(''); setShowWeight(false); } });
   }
 
   const webOrigin = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : null;
   const tagBase = process.env.EXPO_PUBLIC_WEB_BASE_URL || webOrigin || 'https://pugpassport.app';
-  const tagUrl = activePet ? `${tagBase}/pet/${activePet.id}` : '';
-
-  async function toggleTag() {
-    if (!activePet) return;
-    setTogglingTag(true);
-    try {
-      await updatePet(activePet.id, { qr_enabled: !activePet.qr_enabled });
-      await refresh();
-    } catch (e: any) {
-      Alert.alert('Could not update', e.message ?? String(e));
-    } finally {
-      setTogglingTag(false);
-    }
-  }
+  const tagUrl = `${tagBase}/pet/${activePet.id}`;
 
   async function shareTag() {
     try {
@@ -151,14 +125,14 @@ export default function Passport() {
         <View style={{ flexDirection: 'row' }}>
           <StatTile value={vax.length} label="vaccinations" />
           <StatTile value={weights[0] ? weights[0].kg : '—'} label="weight, kg" />
-          <StatTile value={docsCount} label="documents" />
+          <StatTile value={docs.length} label="documents" />
         </View>
       </Card>
 
       {/* Pet photo */}
       <Card>
         <View style={{ alignItems: 'center', gap: 10 }}>
-          <Pressable onPress={handlePhotoUpload} style={{ opacity: uploading ? 0.5 : 1 }}>
+          <Pressable onPress={() => uploadPhotoMutation.mutate()} style={{ opacity: uploadPhotoMutation.isPending ? 0.5 : 1 }}>
             {activePet.photo_url ? (
               <Image
                 source={{ uri: activePet.photo_url }}
@@ -174,9 +148,9 @@ export default function Passport() {
             )}
           </Pressable>
           <Button
-            title={uploading ? 'Uploading…' : (activePet.photo_url ? 'Change photo' : 'Add photo')}
-            onPress={handlePhotoUpload}
-            disabled={uploading}
+            title={uploadPhotoMutation.isPending ? 'Uploading…' : (activePet.photo_url ? 'Change photo' : 'Add photo')}
+            onPress={() => uploadPhotoMutation.mutate()}
+            disabled={uploadPhotoMutation.isPending}
           />
         </View>
       </Card>
@@ -206,7 +180,7 @@ export default function Passport() {
             <Field label="Licence no." value={editLicence} onChangeText={setEditLicence} />
             <Field label="Licence expiry (YYYY-MM-DD)" value={editLicenceExp} onChangeText={setEditLicenceExp} autoCapitalize="none" />
             <Field label="Insurance" value={editInsurance} onChangeText={setEditInsurance} />
-            <Button title="Save" variant="primary" onPress={saveEdit} />
+            <Button title="Save" variant="primary" onPress={saveEdit} loading={updatePetMutation.isPending} />
           </View>
         ) : (
           <>
@@ -228,7 +202,7 @@ export default function Passport() {
         {showWeight && (
           <View style={{ marginTop: 8 }}>
             <Field label="Weight (kg)" value={wKg} onChangeText={setWKg} keyboardType="decimal-pad" placeholder="8.2" />
-            <Button title="Save" variant="primary" onPress={saveWeight} />
+            <Button title="Save" variant="primary" onPress={saveWeight} loading={addWeight.isPending} />
           </View>
         )}
         {weights.slice(0, 4).map((w) => (
@@ -247,7 +221,7 @@ export default function Passport() {
             <Field label="Vaccine" value={vName} onChangeText={setVName} placeholder="DHPP, Rabies…" />
             <Field label="Date given (YYYY-MM-DD)" value={vDate} onChangeText={setVDate} autoCapitalize="none" />
             <Field label="Next due (YYYY-MM-DD, optional)" value={vNext} onChangeText={setVNext} autoCapitalize="none" />
-            <Button title="Save" variant="primary" onPress={saveVax} />
+            <Button title="Save" variant="primary" onPress={saveVax} loading={addVaccination.isPending} />
           </View>
         )}
         {vax.map((v) => {
@@ -271,8 +245,8 @@ export default function Passport() {
           <H3>Lost-pet QR tag</H3>
           <Button
             title={activePet.qr_enabled ? 'Turn off' : 'Turn on'}
-            onPress={toggleTag}
-            loading={togglingTag}
+            onPress={() => updatePetMutation.mutate({ qr_enabled: !activePet.qr_enabled })}
+            loading={updatePetMutation.isPending}
           />
         </View>
         <P dim>

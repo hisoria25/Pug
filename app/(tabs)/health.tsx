@@ -1,9 +1,8 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
 import { Card, Chip, Disclaimer, H2, H3, Loading, P, RowItem, Screen } from '../../components/ui';
 import { usePets } from '../../lib/pet';
-import { getCarePlanProgress, toggleCarePlanItem } from '../../lib/queries';
+import { useCarePlan, useToggleCarePlanItem } from '../../lib/hooks/useCarePlan';
 import { lifeStage } from '../../lib/feeding';
 import { CARE_PLAN, HEAT, TESTS, TOXIC, SAFE } from '../../constants/knowledge';
 import { useTheme } from '../../theme';
@@ -14,24 +13,17 @@ export default function Health() {
   const { activePet, loading } = usePets();
   const t = useTheme();
   const [tab, setTab] = useState<Tab>('plan');
-  const [progress, setProgress] = useState<Record<string, boolean>>({});
   const stageKey = useMemo(() => (activePet ? lifeStage(activePet.dob) : 'adult'), [activePet]);
   const [stageView, setStageView] = useState(stageKey);
+  const { data: progress = {} } = useCarePlan(activePet?.id);
+  const toggleItem = useToggleCarePlanItem(activePet?.id);
 
-  useFocusEffect(
-    useCallback(() => {
-      if (activePet) getCarePlanProgress(activePet.id).then(setProgress);
-      setStageView(stageKey);
-    }, [activePet, stageKey]),
-  );
+  useEffect(() => { setStageView(stageKey); }, [stageKey]);
 
   if (loading || !activePet) return <Loading />;
 
-  async function toggle(key: string) {
-    if (!activePet) return;
-    const next = !progress[key];
-    setProgress((p) => ({ ...p, [key]: next }));
-    await toggleCarePlanItem(activePet.id, key, next);
+  function toggle(key: string) {
+    toggleItem.mutate({ key, done: !progress[key] });
   }
 
   const stage = CARE_PLAN.find((s) => s.key === stageView)!;

@@ -1,9 +1,7 @@
-import { useCallback, useState } from 'react';
-import { View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Button, Card, Chip, H3, Loading, P, RowItem, Screen } from '../../components/ui';
 import { usePets } from '../../lib/pet';
-import { listAppointments } from '../../lib/queries';
+import { useAppointments } from '../../lib/hooks/useAppointments';
 import { fmtDate } from '../../lib/dates';
 import type { Appointment } from '../../lib/types';
 
@@ -19,21 +17,9 @@ const TONE: Record<Appointment['status'], 'ok' | 'soon' | 'over' | 'muted' | 'in
 export default function Appointments() {
   const { activePet } = usePets();
   const router = useRouter();
-  const [rows, setRows] = useState<Appointment[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: rows = [], isLoading } = useAppointments(activePet?.id);
 
-  useFocusEffect(
-    useCallback(() => {
-      if (!activePet) return;
-      setLoading(true);
-      listAppointments(activePet.id).then((r) => {
-        setRows(r);
-        setLoading(false);
-      });
-    }, [activePet]),
-  );
-
-  if (loading) return <Loading />;
+  if (isLoading) return <Loading />;
 
   return (
     <Screen>

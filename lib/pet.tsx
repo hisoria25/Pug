@@ -1,4 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Pet } from './types';
 import { listPets } from './queries';
 import { useAuth } from './auth';
@@ -13,39 +14,37 @@ interface PetState {
 
 const Ctx = createContext<PetState | undefined>(undefined);
 
+export const petsQueryKey = ['pets'] as const;
+
 export function PetProvider({ children }: { children: React.ReactNode }) {
   const { session } = useAuth();
-  const [pets, setPets] = useState<Pet[]>([]);
+  const queryClient = useQueryClient();
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
 
-  const refresh = useCallback(async () => {
+  const { data: pets = [], isLoading } = useQuery({
+    queryKey: petsQueryKey,
+    queryFn: listPets,
+    enabled: !!session,
+  });
+
+  // Keep the active pet selection sticky across refetches: prefer the
+  // current selection if it still exists, otherwise fall back to the first.
+  useEffect(() => {
     if (!session) {
-      setPets([]);
       setActiveId(null);
-      setLoading(false);
       return;
     }
-    setLoading(true);
-    try {
-      const rows = await listPets();
-      setPets(rows);
-      setActiveId((cur) => cur && rows.some((p) => p.id === cur) ? cur : rows[0]?.id ?? null);
-    } finally {
-      setLoading(false);
-    }
-  }, [session]);
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
+    setActiveId((cur) => (cur && pets.some((p) => p.id === cur) ? cur : (pets[0]?.id ?? null)));
+  }, [session, pets]);
 
   const value: PetState = {
     pets,
     activePet: pets.find((p) => p.id === activeId) ?? null,
-    loading,
+    loading: !session ? false : isLoading,
     setActivePet: setActiveId,
-    refresh,
+    refresh: async () => {
+      await queryClient.invalidateQueries({ queryKey: petsQueryKey });
+    },
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

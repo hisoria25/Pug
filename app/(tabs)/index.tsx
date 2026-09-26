@@ -1,25 +1,21 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { Alert, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Button, Card, Chip, Disclaimer, Field, H2, H3, Loading, P, RowItem } from '../../components/ui';
 import { Screen } from '../../components/ui';
 import { usePets } from '../../lib/pet';
-import {
-  addReminder, completeReminder, deleteReminder,
-  getFoodProfile, listWeights, todaysMeals, upcomingReminders,
-} from '../../lib/queries';
+import { useReminders, useAddReminder, useCompleteReminder, useDeleteReminder } from '../../lib/hooks/useReminders';
+import { useWeights } from '../../lib/hooks/useWeights';
+import { useFoodProfile } from '../../lib/hooks/useFoodProfile';
+import { useTodaysMeals } from '../../lib/hooks/useMeals';
 import { feedPlan } from '../../lib/feeding';
-import { dueTone, fmtDate, heatStatus, todayISO } from '../../lib/dates';
+import { dueTone, fmtDate, heatStatus } from '../../lib/dates';
 import { useTheme } from '../../theme';
 
 export default function Today() {
   const { activePet, loading } = usePets();
   const router = useRouter();
   const t = useTheme();
-  const [reminders, setReminders] = useState<any[]>([]);
-  const [kcalToday, setKcalToday] = useState(0);
-  const [plan, setPlan] = useState<ReturnType<typeof feedPlan> | null>(null);
-  const [busy, setBusy] = useState(true);
   const [showAddReminder, setShowAddReminder] = useState(false);
 
   // reminder form
@@ -27,68 +23,40 @@ export default function Today() {
   const [rDueDate, setRDueDate] = useState('');
   const [rKind, setRKind] = useState('custom');
 
-  const loadData = useCallback(async () => {
-    if (!activePet) return;
-    setBusy(true);
-    const [rem, food, weights, meals] = await Promise.all([
-      upcomingReminders(activePet),
-      getFoodProfile(activePet.id),
-      listWeights(activePet.id),
-      todaysMeals(activePet.id),
-    ]);
-    setReminders(rem.slice(0, 8));
-    setPlan(feedPlan(activePet, food, weights[0]?.kg ?? null));
-    setKcalToday(meals.reduce((s, m) => s + (m.kcal ?? 0), 0));
-    setBusy(false);
-  }, [activePet]);
-
-  useFocusEffect(
-    useCallback(() => {
-      let alive = true;
-      (async () => {
-        await loadData();
-      })();
-      return () => { alive = false; };
-    }, [loadData]),
-  );
+  const { data: reminders = [], isLoading: remindersLoading } = useReminders(activePet);
+  const { data: weights = [] } = useWeights(activePet?.id);
+  const { data: food } = useFoodProfile(activePet?.id);
+  const { data: meals = [] } = useTodaysMeals(activePet?.id);
+  const addReminder = useAddReminder(activePet?.id);
+  const completeReminder = useCompleteReminder(activePet?.id);
+  const deleteReminder = useDeleteReminder(activePet?.id);
 
   if (loading || !activePet) return <Loading />;
   const heat = heatStatus();
+  const plan = feedPlan(activePet, food, weights[0]?.kg ?? null);
+  const kcalToday = meals.reduce((s, m) => s + (m.kcal ?? 0), 0);
 
-  async function handleAddReminder() {
+  function handleAddReminder() {
     if (!rTitle.trim()) return Alert.alert('Enter a title for the reminder.');
     if (!rDueDate.match(/^\d{4}-\d{2}-\d{2}$/)) return Alert.alert('Enter the due date as YYYY-MM-DD.');
-    try {
-      await addReminder({
+    addReminder.mutate(
+      {
         pet_id: activePet!.id,
         title: rTitle.trim(),
         kind: rKind,
         due_at: `${rDueDate}T09:00:00Z`,
         source_type: 'manual',
-      });
-      setRTitle(''); setRDueDate(''); setShowAddReminder(false);
-      loadData();
-    } catch (e: any) {
-      Alert.alert('Error', e.message ?? String(e));
-    }
+      },
+      { onSuccess: () => { setRTitle(''); setRDueDate(''); setShowAddReminder(false); } },
+    );
   }
 
-  function handleReminderAction(r: any) {
+  function handleReminderAction(r: (typeof reminders)[number]) {
     if (!r.manual) return; // derived reminders can't be completed/deleted here
     Alert.alert(r.title, 'What would you like to do?', [
       { text: 'Cancel' },
-      {
-        text: 'Mark done', onPress: async () => {
-          await completeReminder(r.id);
-          loadData();
-        },
-      },
-      {
-        text: 'Delete', style: 'destructive', onPress: async () => {
-          await deleteReminder(r.id);
-          loadData();
-        },
-      },
+      { text: 'Mark done', onPress: () => completeReminder.mutate(r.id) },
+      { text: 'Delete', style: 'destructive', onPress: () => deleteReminder.mutate(r.id) },
     ]);
   }
 
@@ -127,14 +95,14 @@ export default function Today() {
                 />
               ))}
             </View>
-            <Button title="Add reminder" variant="primary" onPress={handleAddReminder} />
+            <Button title="Add reminder" variant="primary" onPress={handleAddReminder} loading={addReminder.isPending} />
           </View>
         )}
 
-        {busy ? (
+        {remindersLoading ? (
           <P dim>Loading…</P>
         ) : reminders.length ? (
-          reminders.map((r) => {
+          reminders.slice(0, 8).map((r) => {
             const d = dueTone(r.due_at);
             return (
               <RowItem
@@ -156,7 +124,7 @@ export default function Today() {
           <H3>Today&rsquo;s food</H3>
           <Button title="Open" onPress={() => router.push('/(tabs)/food')} />
         </View>
-        {plan?.ready ? (
+        {plan.ready ? (
           <P dim>
             {kcalToday} / {plan.kcalPerDay} kcal
             {plan.gramsPerDay ? ` · aim ${plan.gramsPerDay} g/day` : ''}

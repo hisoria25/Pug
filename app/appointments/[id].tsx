@@ -1,47 +1,16 @@
-import { useCallback, useState } from 'react';
 import { Alert, View } from 'react-native';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Button, Card, Chip, Disclaimer, H3, Loading, P, RowItem, Screen } from '../../components/ui';
-import { supabase } from '../../lib/supabase';
-import {
-  appointmentTimeline, cancelAppointment, visitForAppointment,
-} from '../../lib/queries';
+import { useAppointmentDetail, useCancelAppointment } from '../../lib/hooks/useAppointments';
 import { fmtDate } from '../../lib/dates';
-import type { Appointment, AppointmentEvent, Medication, Reminder, VetVisit } from '../../lib/types';
 
 export default function AppointmentDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [appt, setAppt] = useState<Appointment | null>(null);
-  const [events, setEvents] = useState<AppointmentEvent[]>([]);
-  const [visit, setVisit] = useState<VetVisit | null>(null);
-  const [meds, setMeds] = useState<Medication[]>([]);
-  const [reminders, setReminders] = useState<Reminder[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data, isLoading } = useAppointmentDetail(id);
+  const cancelAppointment = useCancelAppointment(id);
 
-  const load = useCallback(async () => {
-    if (!id) return;
-    setLoading(true);
-    const { data: a } = await supabase.from('appointments').select('*').eq('id', id).single();
-    setAppt(a as Appointment);
-    setEvents(await appointmentTimeline(id));
-    const v = await visitForAppointment(id);
-    setVisit(v as VetVisit | null);
-    if (v) {
-      const { data: m } = await supabase.from('medications').select('*').eq('vet_visit_id', (v as VetVisit).id);
-      setMeds((m ?? []) as Medication[]);
-    }
-    if (a) {
-      const { data: r } = await supabase
-        .from('reminders').select('*')
-        .eq('source_type', 'appointment').eq('source_id', id).order('due_at');
-      setReminders((r ?? []) as Reminder[]);
-    }
-    setLoading(false);
-  }, [id]);
-
-  useFocusEffect(useCallback(() => { load(); }, [load]));
-
-  if (loading || !appt) return <Loading />;
+  if (isLoading || !data) return <Loading />;
+  const { appt, events, visit, meds, reminders } = data;
   const canCancel = ['requested', 'approved', 'scheduled'].includes(appt.status);
 
   return (
@@ -61,7 +30,7 @@ export default function AppointmentDetail() {
               onPress={() =>
                 Alert.alert('Cancel?', 'Let the clinic know if it is short notice.', [
                   { text: 'Keep it' },
-                  { text: 'Cancel appointment', style: 'destructive', onPress: async () => { await cancelAppointment(appt.id); load(); } },
+                  { text: 'Cancel appointment', style: 'destructive', onPress: () => cancelAppointment.mutate() },
                 ])
               }
             />

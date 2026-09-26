@@ -1,46 +1,35 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { Alert, Linking, View } from 'react-native';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   Button, Card, Chip, Disclaimer, H2, H3, Loading, P, RowItem, Screen,
 } from '../../components/ui';
 import { usePets } from '../../lib/pet';
-import {
-  getFoodProfile, listKitchens, listMenu, listWeights, placeOrder,
-} from '../../lib/queries';
+import { useFoodProfile } from '../../lib/hooks/useFoodProfile';
+import { useWeights } from '../../lib/hooks/useWeights';
+import { useKitchens, useMenu, usePlaceOrder } from '../../lib/hooks/useKitchens';
 import { feedPlan, portionForRecipe } from '../../lib/feeding';
-import type { Kitchen, MenuItem } from '../../lib/types';
+import type { MenuItem } from '../../lib/types';
 
 export default function KitchenMenu() {
   const { kitchenId } = useLocalSearchParams<{ kitchenId: string }>();
   const { activePet } = usePets();
   const router = useRouter();
-  const [kitchen, setKitchen] = useState<Kitchen | null>(null);
-  const [menu, setMenu] = useState<MenuItem[]>([]);
-  const [kcalPerDay, setKcalPerDay] = useState<number | null>(null);
   const [placing, setPlacing] = useState<string | null>(null);
 
-  useFocusEffect(
-    useCallback(() => {
-      (async () => {
-        if (!activePet || !kitchenId) return;
-        const [all, m, food, w] = await Promise.all([
-          listKitchens(),
-          listMenu(kitchenId),
-          getFoodProfile(activePet.id),
-          listWeights(activePet.id),
-        ]);
-        setKitchen(all.find((k) => k.id === kitchenId) ?? null);
-        setMenu(m);
-        const plan = feedPlan(activePet, food, w[0]?.kg ?? null);
-        setKcalPerDay(plan.ready ? plan.kcalPerDay! : null);
-      })();
-    }, [activePet, kitchenId]),
-  );
+  const { data: kitchens = [] } = useKitchens();
+  const kitchen = kitchens.find((k) => k.id === kitchenId) ?? null;
+  const { data: menu = [] } = useMenu(kitchenId);
+  const { data: food } = useFoodProfile(activePet?.id);
+  const { data: weights = [] } = useWeights(activePet?.id);
+  const placeOrder = usePlaceOrder(activePet?.id);
 
   if (!kitchen || !activePet) return <Loading />;
+  const plan = feedPlan(activePet, food, weights[0]?.kg ?? null);
+  const kcalPerDay = plan.ready ? plan.kcalPerDay! : null;
 
-  async function order(mi: MenuItem, type: 'one_off' | 'subscription') {
+  function order(mi: MenuItem, type: 'one_off' | 'subscription') {
+    if (!activePet || !kitchen) return;
     if (!kcalPerDay) {
       Alert.alert(
         'Set up feeding first',
@@ -56,24 +45,26 @@ export default function KitchenMenu() {
     const unitPrice = (gramsEach / 100) * mi.price_per_100g;
     const priceTotal = +(unitPrice * packs).toFixed(2);
     setPlacing(mi.id);
-    try {
-      await placeOrder({
-        petId: activePet!.id, kitchenId: kitchen!.id, menuItemId: mi.id,
+    placeOrder.mutate(
+      {
+        petId: activePet.id, kitchenId: kitchen.id, menuItemId: mi.id,
         gramsPerDay, priceTotal, type,
         cadence: type === 'subscription' ? 'weekly' : null,
         deliveryArea: '', packs, gramsEach, unitPrice: +unitPrice.toFixed(2),
-        currency: kitchen!.currency,
-      });
-      Alert.alert(
-        'Order placed',
-        `${mi.name} · ${gramsPerDay} g/day · ${packs} packs · about ${kitchen!.currency} ${priceTotal}. The kitchen will confirm.`,
-        [{ text: 'Done', onPress: () => router.back() }],
-      );
-    } catch (e: any) {
-      Alert.alert('Could not place order', e.message ?? String(e));
-    } finally {
-      setPlacing(null);
-    }
+        currency: kitchen.currency,
+      },
+      {
+        onSuccess: () => {
+          setPlacing(null);
+          Alert.alert(
+            'Order placed',
+            `${mi.name} · ${gramsPerDay} g/day · ${packs} packs · about ${kitchen.currency} ${priceTotal}. The kitchen will confirm.`,
+            [{ text: 'Done', onPress: () => router.back() }],
+          );
+        },
+        onError: () => setPlacing(null),
+      },
+    );
   }
 
   return (

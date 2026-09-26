@@ -1,41 +1,22 @@
-import { useCallback, useState } from 'react';
-import { Alert, Linking, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { Linking, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Button, Card, Chip, Disclaimer, H2, H3, Loading, P, RowItem, Screen } from '../../components/ui';
 import { usePets } from '../../lib/pet';
-import { linkClinic, linkedClinicIds, listClinics } from '../../lib/queries';
+import { useClinics, useClinicLinks, useLinkClinic } from '../../lib/hooks/useClinics';
 import type { Clinic } from '../../lib/types';
 
 export default function Vets() {
   const { activePet, loading } = usePets();
   const router = useRouter();
-  const [clinics, setClinics] = useState<Clinic[]>([]);
-  const [linked, setLinked] = useState<string[]>([]);
-  const [busy, setBusy] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    if (!activePet) return;
-    const [c, l] = await Promise.all([listClinics(), linkedClinicIds(activePet.id)]);
-    setClinics(c);
-    setLinked(l);
-  }, [activePet]);
-
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  const { data: clinics = [] } = useClinics();
+  const { data: linked = [] } = useClinicLinks(activePet?.id);
+  const linkClinic = useLinkClinic(activePet?.id);
 
   if (loading || !activePet) return <Loading />;
   const emergency = clinics.find((c) => linked.includes(c.id) && c.is_24h) || clinics.find((c) => c.is_24h);
 
-  async function link(c: Clinic) {
-    if (!activePet) return;
-    setBusy(c.id);
-    try {
-      await linkClinic(c.id, activePet.id);
-      await load();
-    } catch (e: any) {
-      Alert.alert('Could not link', e.message ?? String(e));
-    } finally {
-      setBusy(null);
-    }
+  function link(c: Clinic) {
+    linkClinic.mutate(c.id);
   }
 
   return (
@@ -89,7 +70,7 @@ export default function Vets() {
                     <Button title="Book appointment" variant="primary" onPress={() => router.push(`/appointments/book?clinicId=${c.id}`)} />
                   </>
                 ) : (
-                  <Button title="Link this clinic" onPress={() => link(c)} loading={busy === c.id} />
+                  <Button title="Link this clinic" onPress={() => link(c)} loading={linkClinic.isPending && linkClinic.variables === c.id} />
                 )}
                 {!!c.phone && <Button title="Call" variant="ghost" onPress={() => Linking.openURL(`tel:${c.phone}`)} />}
               </View>

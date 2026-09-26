@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { font, radius, space, useTheme } from '../theme';
+import { useToastQueue } from '../lib/toast';
 
 export function Screen({ children }: { children: React.ReactNode }) {
   const t = useTheme();
@@ -178,6 +179,70 @@ export function Disclaimer({ text }: { text: string }) {
   return (
     <View style={{ backgroundColor: t.surface2, borderRadius: radius.sm, padding: 13 }}>
       <Text style={{ fontSize: 11.5, color: t.ink2, lineHeight: 17 }}>{text}</Text>
+    </View>
+  );
+}
+
+/** Renders queued toasts as a floating overlay — mount once near the app root. */
+export function ToastHost() {
+  const queue = useToastQueue();
+  const t = useTheme();
+  if (queue.length === 0) return null;
+  return (
+    <View
+      pointerEvents="box-none"
+      style={{
+        position: 'absolute', left: 0, right: 0, bottom: 90,
+        alignItems: 'center', gap: 8, paddingHorizontal: space.lg,
+      }}
+    >
+      {queue.map((toast) => (
+        <View
+          key={toast.id}
+          style={{
+            backgroundColor: toast.tone === 'error' ? t.crit : t.ink,
+            borderRadius: radius.md, paddingVertical: 12, paddingHorizontal: 16,
+            maxWidth: 440, width: '100%',
+          }}
+        >
+          <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '600' }}>{toast.message}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+interface ErrorBoundaryState {
+  error: Error | null;
+}
+
+/** Catches render-time crashes so one broken screen doesn't blank the whole app. */
+export class ErrorBoundary extends React.Component<{ children: React.ReactNode }, ErrorBoundaryState> {
+  state: ErrorBoundaryState = { error: null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    console.error('[ErrorBoundary]', error, info.componentStack);
+  }
+
+  render() {
+    if (this.state.error) {
+      return <ErrorFallback error={this.state.error} onRetry={() => this.setState({ error: null })} />;
+    }
+    return this.props.children;
+  }
+}
+
+function ErrorFallback({ error, onRetry }: { error: Error; onRetry: () => void }) {
+  const t = useTheme();
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.lg, gap: space.md, backgroundColor: t.bg }}>
+      <H2>Something went wrong</H2>
+      <P dim>{error.message}</P>
+      <Button title="Try again" variant="primary" onPress={onRetry} />
     </View>
   );
 }
