@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Button, Disclaimer, Field, H2, P, Screen } from '../../components/ui';
-import { createPet } from '../../lib/queries';
+import { Button, Disclaimer, Field, H2, H3, P, Screen } from '../../components/ui';
+import { addVaccination, addWeight, createPet } from '../../lib/queries';
 import { supabase } from '../../lib/supabase';
 import { usePets } from '../../lib/pet';
+import { todayISO } from '../../lib/dates';
 
 export default function Onboarding() {
   const { refresh } = usePets();
@@ -12,13 +13,17 @@ export default function Onboarding() {
   const [name, setName] = useState('');
   const [dob, setDob] = useState(''); // YYYY-MM-DD
   const [city, setCity] = useState('');
+  const [weight, setWeight] = useState('');
+  const [showVax, setShowVax] = useState(false);
+  const [vaxName, setVaxName] = useState('');
+  const [vaxNext, setVaxNext] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function finish() {
     if (!name.trim()) return Alert.alert('Give your pug a name to start.');
     setBusy(true);
     try {
-      await createPet({
+      const pet = await createPet({
         name: name.trim(),
         breed: 'pug',
         dob: dob.match(/^\d{4}-\d{2}-\d{2}$/) ? dob : null,
@@ -27,6 +32,18 @@ export default function Onboarding() {
       if (city.trim()) {
         const { data: u } = await supabase.auth.getUser();
         await supabase.from('profiles').update({ city: city.trim() }).eq('id', u.user!.id);
+      }
+      const kg = parseFloat(weight);
+      if (!isNaN(kg) && kg > 0) {
+        await addWeight(pet.id, kg, todayISO());
+      }
+      if (vaxName.trim()) {
+        await addVaccination({
+          pet_id: pet.id,
+          name: vaxName.trim(),
+          date_given: todayISO(),
+          next_due: vaxNext.match(/^\d{4}-\d{2}-\d{2}$/) ? vaxNext : null,
+        });
       }
       await refresh();
       router.replace('/(tabs)');
@@ -53,6 +70,34 @@ export default function Onboarding() {
         autoCapitalize="none"
       />
       <Field label="Your city" value={city} onChangeText={setCity} placeholder="e.g. Dubai" />
+      <Field
+        label="Current weight in kg (optional)"
+        value={weight}
+        onChangeText={setWeight}
+        placeholder="8.2"
+        keyboardType="decimal-pad"
+      />
+
+      <View style={{ marginTop: -6 }}>
+        <Button
+          title={showVax ? 'Skip the first vaccination' : '+ Add a vaccination already given'}
+          variant="ghost"
+          onPress={() => setShowVax(!showVax)}
+        />
+      </View>
+      {showVax && (
+        <View style={{ gap: 4 }}>
+          <H3>First vaccination</H3>
+          <Field label="Vaccine" value={vaxName} onChangeText={setVaxName} placeholder="DHPP, Rabies…" />
+          <Field
+            label="Next due (YYYY-MM-DD, optional)"
+            value={vaxNext}
+            onChangeText={setVaxNext}
+            placeholder="2026-03-15"
+            autoCapitalize="none"
+          />
+        </View>
+      )}
 
       <View style={{ marginVertical: 10 }}>
         <Disclaimer text="Pug Passport is an educational record-keeper, not veterinary advice. Always confirm vaccination schedules and licensing with your vet and local authority." />

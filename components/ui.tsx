@@ -61,6 +61,16 @@ export function Label({ children }: { children: React.ReactNode }) {
   );
 }
 
+export function StatTile({ value, label }: { value: string | number; label: string }) {
+  const t = useTheme();
+  return (
+    <View style={{ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 4 }}>
+      <Text style={{ fontSize: 20, fontWeight: '800', color: t.ink }}>{value}</Text>
+      <Text style={{ fontSize: 11.5, color: t.ink2 }}>{label}</Text>
+    </View>
+  );
+}
+
 type Tone = 'ok' | 'soon' | 'over' | 'info' | 'muted';
 export function Chip({ label, tone = 'muted' }: { label: string; tone?: Tone }) {
   const t = useTheme();

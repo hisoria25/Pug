@@ -2,11 +2,11 @@ import { useCallback, useState } from 'react';
 import { Alert, Image, Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import {
-  Button, Card, Chip, Field, H2, H3, Loading, P, RowItem, Screen,
+  Button, Card, Chip, Field, H2, H3, Loading, P, RowItem, Screen, StatTile,
 } from '../../components/ui';
 import { usePets } from '../../lib/pet';
 import {
-  addVaccination, addWeight, listVaccinations, listWeights, updatePet,
+  addVaccination, addWeight, listDocuments, listVaccinations, listWeights, updatePet,
 } from '../../lib/queries';
 import { pickAndUploadPetPhoto } from '../../lib/storage';
 import { dueTone, fmtDate, todayISO } from '../../lib/dates';
@@ -19,6 +19,7 @@ export default function Passport() {
   const t = useTheme();
   const [vax, setVax] = useState<Vaccination[]>([]);
   const [weights, setWeights] = useState<Weight[]>([]);
+  const [docsCount, setDocsCount] = useState(0);
   const [showVax, setShowVax] = useState(false);
   const [showWeight, setShowWeight] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
@@ -43,6 +44,7 @@ export default function Passport() {
     if (!activePet) return;
     setVax(await listVaccinations(activePet.id));
     setWeights(await listWeights(activePet.id));
+    setDocsCount((await listDocuments(activePet.id)).length);
   }, [activePet]);
 
   // Populate edit form when pet changes
@@ -119,6 +121,14 @@ export default function Passport() {
   return (
     <Screen>
       <H2>{activePet.name}</H2>
+
+      <Card>
+        <View style={{ flexDirection: 'row' }}>
+          <StatTile value={vax.length} label="vaccinations" />
+          <StatTile value={weights[0] ? weights[0].kg : '—'} label="weight, kg" />
+          <StatTile value={docsCount} label="documents" />
+        </View>
+      </Card>
 
       {/* Pet photo */}
       <Card>
