@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button, Disclaimer, Field, H2, H3, P, Screen } from '../../components/ui';
-import { addVaccination, addWeight, createPet } from '../../lib/queries';
+import { addVaccination, addWeight, createPet, updatePushToken } from '../../lib/queries';
 import { supabase } from '../../lib/supabase';
 import { usePets } from '../../lib/pet';
 import { todayISO } from '../../lib/dates';
+import { getExpoPushToken, scheduleReminderNotification } from '../../lib/notifications';
 
 export default function Onboarding() {
   const { refresh } = usePets();
@@ -38,13 +39,21 @@ export default function Onboarding() {
         await addWeight(pet.id, kg, todayISO());
       }
       if (vaxName.trim()) {
-        await addVaccination({
+        const vax = await addVaccination({
           pet_id: pet.id,
           name: vaxName.trim(),
           date_given: todayISO(),
           next_due: vaxNext.match(/^\d{4}-\d{2}-\d{2}$/) ? vaxNext : null,
         });
+        if (vax.next_due) {
+          scheduleReminderNotification(`vax_${vax.id}`, `${vax.name} booster due`, `${vax.next_due}T09:00:00Z`);
+        }
       }
+      // Ask for notification permission now that there's a pet to remind
+      // about — contextual, not on cold start. Silently no-ops if denied.
+      const pushToken = await getExpoPushToken();
+      if (pushToken) await updatePushToken(pushToken);
+
       await refresh();
       router.replace('/(tabs)');
     } catch (e: any) {

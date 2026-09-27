@@ -60,9 +60,10 @@ export async function listVaccinations(petId: string): Promise<Vaccination[]> {
   return data ?? [];
 }
 
-export async function addVaccination(v: Partial<Vaccination>) {
-  const { error } = await supabase.from('vaccinations').insert(v);
+export async function addVaccination(v: Partial<Vaccination>): Promise<Vaccination> {
+  const { data, error } = await supabase.from('vaccinations').insert(v).select('*').single();
   if (error) throw error;
+  return data;
 }
 
 /* ------------------------------- reminders ---------------------------- */
@@ -95,9 +96,10 @@ export async function upcomingReminders(pet: Pet): Promise<
   return list.sort((a, b) => (a.due_at < b.due_at ? -1 : 1));
 }
 
-export async function addReminder(r: Partial<Reminder>) {
-  const { error } = await supabase.from('reminders').insert(r);
+export async function addReminder(r: Partial<Reminder>): Promise<Reminder> {
+  const { data, error } = await supabase.from('reminders').insert(r).select('*').single();
   if (error) throw error;
+  return data;
 }
 export async function completeReminder(id: string) {
   const { error } = await supabase.from('reminders').update({ done: true }).eq('id', id);
