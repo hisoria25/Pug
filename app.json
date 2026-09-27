@@ -39,7 +39,8 @@
           "photosPermission": "Pug Passport uses your photos to attach a picture of your pug and its records."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "expo-apple-authentication"
     ]
   }
 }

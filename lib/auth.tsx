@@ -1,7 +1,13 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import * as Google from 'expo-auth-session/providers/google';
+import * as WebBrowser from 'expo-web-browser';
 import { supabase } from './supabase';
 import { devAutoLogin } from './devAutoLogin';
+
+WebBrowser.maybeCompleteAuthSession();
 
 const DEV_AUTOLOGIN = process.env.EXPO_PUBLIC_DEV_AUTOLOGIN === 'true';
 
@@ -15,6 +21,10 @@ interface AuthState {
   signInWithPassword: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, fullName: string) => Promise<void>;
   signOut: () => Promise<void>;
+  signInWithApple: () => Promise<void>;
+  /** false until Google sign-in has real client IDs configured (EXPO_PUBLIC_GOOGLE_*_CLIENT_ID). */
+  googleSignInReady: boolean;
+  signInWithGoogle: () => Promise<void>;
 }
 
 const Ctx = createContext<AuthState | undefined>(undefined);
@@ -22,6 +32,27 @@ const Ctx = createContext<AuthState | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // useAuthRequest throws synchronously if the client ID required for the
+  // *current* platform is missing (crashing the whole app, not just this
+  // feature) — fall back to harmless placeholders so the hook never throws,
+  // and gate real availability on the actual env vars via googleSignInReady.
+  const googleConfigured = !!(
+    process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ||
+    process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID ||
+    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID
+  );
+  const [googleRequest, googleResponse, promptGoogleAsync] = Google.useAuthRequest({
+    iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || 'not-configured.apps.googleusercontent.com',
+    androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || 'not-configured.apps.googleusercontent.com',
+    webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || 'not-configured.apps.googleusercontent.com',
+  });
+
+  useEffect(() => {
+    if (googleResponse?.type === 'success' && googleResponse.params.id_token) {
+      supabase.auth.signInWithIdToken({ provider: 'google', token: googleResponse.params.id_token });
+    }
+  }, [googleResponse]);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,6 +96,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     },
     signOut: async () => {
       await supabase.auth.signOut();
+    },
+    signInWithApple: async () => {
+      if (Platform.OS !== 'ios') return;
+      try {
+        const credential = await AppleAuthentication.signInAsync({
+          requestedScopes: [
+            AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+            AppleAuthentication.AppleAuthenticationScope.EMAIL,
+          ],
+        });
+        if (!credential.identityToken) throw new Error('Apple did not return an identity token.');
+        const { error } = await supabase.auth.signInWithIdToken({
+          provider: 'apple',
+          token: credential.identityToken,
+        });
+        if (error) throw error;
+      } catch (e: any) {
+        if (e?.code === 'ERR_REQUEST_CANCELED') return; // user dismissed the sheet
+        throw e;
+      }
+    },
+    googleSignInReady: googleConfigured && !!googleRequest,
+    signInWithGoogle: async () => {
+      await promptGoogleAsync();
     },
   };
 

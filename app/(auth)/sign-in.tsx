@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import * as AppleAuthentication from 'expo-apple-authentication';
 import { Button, Field, H2, P, Screen } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { usePets } from '../../lib/pet';
 
 export default function SignIn() {
-  const { signInWithPassword, signUp } = useAuth();
+  const { signInWithPassword, signUp, signInWithApple, signInWithGoogle, googleSignInReady } = useAuth();
   const { refresh } = usePets();
   const router = useRouter();
   const [mode, setMode] = useState<'in' | 'up'>('in');
@@ -14,6 +15,7 @@ export default function SignIn() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [socialBusy, setSocialBusy] = useState<'apple' | 'google' | null>(null);
 
   async function submit() {
     if (!email || !password) return Alert.alert('Enter your email and a password.');
@@ -39,12 +41,55 @@ export default function SignIn() {
     }
   }
 
+  async function handleApple() {
+    setSocialBusy('apple');
+    try {
+      await signInWithApple();
+      await refresh();
+      router.replace('/');
+    } catch (e: any) {
+      Alert.alert('Could not continue with Apple', e.message ?? String(e));
+    } finally {
+      setSocialBusy(null);
+    }
+  }
+
+  async function handleGoogle() {
+    setSocialBusy('google');
+    try {
+      await signInWithGoogle();
+      await refresh();
+      router.replace('/');
+    } catch (e: any) {
+      Alert.alert('Could not continue with Google', e.message ?? String(e));
+    } finally {
+      setSocialBusy(null);
+    }
+  }
+
   return (
     <Screen>
       <View style={{ gap: 6, marginTop: 40, marginBottom: 10 }}>
         <H2>Pug Passport</H2>
         <P dim>Your pug&rsquo;s whole health story, in one place.</P>
       </View>
+
+      {Platform.OS === 'ios' && (
+        <View style={{ marginBottom: 14 }}>
+          <AppleAuthentication.AppleAuthenticationButton
+            buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+            buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+            cornerRadius={999}
+            style={{ height: 46 }}
+            onPress={handleApple}
+          />
+        </View>
+      )}
+      {googleSignInReady && (
+        <View style={{ marginBottom: 14 }}>
+          <Button title="Continue with Google" onPress={handleGoogle} loading={socialBusy === 'google'} />
+        </View>
+      )}
 
       {mode === 'up' && (
         <Field label="Your name" value={name} onChangeText={setName} autoCapitalize="words" />
