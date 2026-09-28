@@ -4,19 +4,34 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Button, Card, Chip, Disclaimer, H2, H3, Loading, P, RowItem, Screen } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { usePets } from '../../lib/pet';
+import { useSubscription } from '../../lib/subscription';
 import { getMyProfile } from '../../lib/queries';
 import { ageMonths } from '../../lib/feeding';
 import type { Profile } from '../../lib/types';
+import type { PurchasesPackage } from 'react-native-purchases';
 
 export default function More() {
   const { signOut } = useAuth();
   const { pets, activePet, setActivePet } = usePets();
+  const { isPremium, offering, purchasePackage, restorePurchases } = useSubscription();
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [purchasing, setPurchasing] = useState<string | null>(null);
 
   useFocusEffect(useCallback(() => { getMyProfile().then(setProfile); }, []));
 
   if (!activePet) return <Loading />;
+
+  async function handlePurchase(pkg: PurchasesPackage) {
+    setPurchasing(pkg.identifier);
+    try {
+      await purchasePackage(pkg);
+    } catch (e: any) {
+      if (!e?.userCancelled) Alert.alert('Purchase failed', e?.message ?? String(e));
+    } finally {
+      setPurchasing(null);
+    }
+  }
 
   return (
     <Screen>
@@ -24,10 +39,34 @@ export default function More() {
 
       <Card>
         <H3>Premium</H3>
-        <P dim>
-          Free: 1 pug, vaccination list, feeding calculator, reminders. Premium adds the full medical vault, document scans, vet finder &amp; emergency, fresh-food delivery, heat guidance, printable summary and multiple pets.
-        </P>
-        <P dim>Planned: about AED 24.99 / month or AED 199 / year, 7-day free trial, billed through the App Store and Google Play (via RevenueCat).</P>
+        {isPremium ? (
+          <P dim>
+            You have Premium — thank you! Document scans, the vet finder &amp; clinic linking,
+            and fresh-food delivery are all unlocked.
+          </P>
+        ) : (
+          <>
+            <P dim>
+              Free: 1 pug, vaccination list, feeding calculator, reminders, and all heat &amp; food safety guidance — that stays free for everyone. Premium adds document scans, the vet finder &amp; clinic linking, and fresh-food delivery.
+            </P>
+            {offering ? (
+              <View style={{ marginTop: 10, gap: 8 }}>
+                {offering.availablePackages.map((pkg) => (
+                  <Button
+                    key={pkg.identifier}
+                    title={`${pkg.product.title} — ${pkg.product.priceString}`}
+                    variant="primary"
+                    onPress={() => handlePurchase(pkg)}
+                    loading={purchasing === pkg.identifier}
+                  />
+                ))}
+                <Button title="Restore purchases" variant="ghost" onPress={() => restorePurchases().catch(() => {})} />
+              </View>
+            ) : (
+              <P dim>Planned: about AED 24.99 / month or AED 199 / year, 7-day free trial, billed through the App Store and Google Play (via RevenueCat). Not live yet.</P>
+            )}
+          </>
+        )}
       </Card>
 
       <Card>

@@ -183,6 +183,25 @@ export function Disclaimer({ text }: { text: string }) {
   );
 }
 
+/** Shows `children` when premium, otherwise a Card-style upsell in its place. */
+export function PremiumGate({
+  feature, isPremium, onUpgrade, children,
+}: {
+  feature: string; isPremium: boolean; onUpgrade: () => void; children: React.ReactNode;
+}) {
+  const t = useTheme();
+  if (isPremium) return <>{children}</>;
+  return (
+    <Card style={{ borderColor: t.accent }}>
+      <H3>Premium feature</H3>
+      <P dim>{feature} is part of Pug Passport Premium.</P>
+      <View style={{ marginTop: 10 }}>
+        <Button title="See Premium" variant="primary" onPress={onUpgrade} />
+      </View>
+    </Card>
+  );
+}
+
 /** Renders queued toasts as a floating overlay — mount once near the app root. */
 export function ToastHost() {
   const queue = useToastQueue();

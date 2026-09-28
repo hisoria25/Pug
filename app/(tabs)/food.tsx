@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
-  Button, Card, Chip, Disclaimer, Field, H2, H3, Loading, P, RowItem, Screen,
+  Button, Card, Chip, Disclaimer, Field, H2, H3, Loading, P, PremiumGate, RowItem, Screen,
 } from '../../components/ui';
 import { usePets } from '../../lib/pet';
 import { useFoodProfile, useSaveFoodProfile } from '../../lib/hooks/useFoodProfile';
 import { useWeights } from '../../lib/hooks/useWeights';
 import { useTodaysMeals, useLogMeal } from '../../lib/hooks/useMeals';
 import { useKitchens, useOrders, useUpdateOrderStatus } from '../../lib/hooks/useKitchens';
+import { useSubscription } from '../../lib/subscription';
 import { feedPlan } from '../../lib/feeding';
 import { daysUntil, todayISO } from '../../lib/dates';
 import { useTheme } from '../../theme';
@@ -18,6 +19,7 @@ export default function Food() {
   const { activePet, loading } = usePets();
   const router = useRouter();
   const t = useTheme();
+  const { isPremium } = useSubscription();
   const [editFood, setEditFood] = useState(false);
   const [logOpen, setLogOpen] = useState<null | 'meal' | 'treat'>(null);
 
@@ -204,39 +206,41 @@ export default function Food() {
         {meals.length === 0 && <P dim>Nothing logged yet. Recording who fed what stops double-feeding in a household.</P>}
       </Card>
 
-      <Card>
-        <H3>Fresh food delivery</H3>
-        <P dim>
-          {plan.ready
-            ? `Meals portioned for ${activePet.name} — about ${plan.kcalPerDay} kcal a day.`
-            : 'Set up feeding details first so plans are portioned correctly.'}
-        </P>
-        {orders.length > 0 && (
-          <View style={{ marginTop: 6 }}>
-            {orders.map((o) => (
+      <PremiumGate feature="Fresh-food delivery" isPremium={isPremium} onUpgrade={() => router.push('/(tabs)/more')}>
+        <Card>
+          <H3>Fresh food delivery</H3>
+          <P dim>
+            {plan.ready
+              ? `Meals portioned for ${activePet.name} — about ${plan.kcalPerDay} kcal a day.`
+              : 'Set up feeding details first so plans are portioned correctly.'}
+          </P>
+          {orders.length > 0 && (
+            <View style={{ marginTop: 6 }}>
+              {orders.map((o) => (
+                <RowItem
+                  key={o.id}
+                  title={`${o.type === 'subscription' ? 'Subscription' : 'One-off'} · ${o.grams_per_day ?? '?'} g/day`}
+                  subtitle={`${o.status} · ${o.currency} ${o.price_total ?? '—'}`}
+                  right={<Chip label={o.status} tone={o.status === 'delivered' ? 'ok' : o.status === 'cancelled' ? 'muted' : 'soon'} />}
+                  onPress={() => handleOrderAction(o)}
+                />
+              ))}
+            </View>
+          )}
+          <View style={{ marginTop: 8, gap: 6 }}>
+            {kitchens.map((k) => (
               <RowItem
-                key={o.id}
-                title={`${o.type === 'subscription' ? 'Subscription' : 'One-off'} · ${o.grams_per_day ?? '?'} g/day`}
-                subtitle={`${o.status} · ${o.currency} ${o.price_total ?? '—'}`}
-                right={<Chip label={o.status} tone={o.status === 'delivered' ? 'ok' : o.status === 'cancelled' ? 'muted' : 'soon'} />}
-                onPress={() => handleOrderAction(o)}
+                key={k.id}
+                title={k.name}
+                subtitle={`${k.city ?? ''} · ${k.delivery_promise ?? ''}`}
+                right={<Chip label="View menu" tone="info" />}
+                onPress={() => router.push(`/food/${k.id}`)}
               />
             ))}
+            {kitchens.length === 0 && <P dim>No kitchens listed for your area yet.</P>}
           </View>
-        )}
-        <View style={{ marginTop: 8, gap: 6 }}>
-          {kitchens.map((k) => (
-            <RowItem
-              key={k.id}
-              title={k.name}
-              subtitle={`${k.city ?? ''} · ${k.delivery_promise ?? ''}`}
-              right={<Chip label="View menu" tone="info" />}
-              onPress={() => router.push(`/food/${k.id}`)}
-            />
-          ))}
-          {kitchens.length === 0 && <P dim>No kitchens listed for your area yet.</P>}
-        </View>
-      </Card>
+        </Card>
+      </PremiumGate>
 
       <Disclaimer text="Portions are a starting point from a standard veterinary formula. Adjust to keep a visible waist and steady weight, and follow your vet's advice. Prescription diets override any general plan." />
     </Screen>
