@@ -3,8 +3,7 @@ import { Alert, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Linking from 'expo-linking';
 import { Button, Field, H2, Loading, P, Screen } from '../../components/ui';
-import { useAuth } from '../../lib/auth';
-import { supabase } from '../../lib/supabase';
+import { exchangeAuthLinkTokens, useAuth } from '../../lib/auth';
 
 /**
  * Opened via the deep link in the password-reset email (see
@@ -25,18 +24,8 @@ export default function ResetPassword() {
 
   useEffect(() => {
     if (!url) return;
-    const fragment = url.split('#')[1];
-    const params = new URLSearchParams(fragment ?? '');
-    const access_token = params.get('access_token');
-    const refresh_token = params.get('refresh_token');
-
-    if (!access_token || !refresh_token) {
-      setLinkError('This reset link is invalid or has expired. Request a new one.');
-      setChecking(false);
-      return;
-    }
-    supabase.auth.setSession({ access_token, refresh_token }).then(({ error }) => {
-      setLinkError(error ? error.message : null);
+    exchangeAuthLinkTokens(url).then((error) => {
+      setLinkError(error);
       setChecking(false);
     });
   }, [url]);

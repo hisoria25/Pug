@@ -27,7 +27,7 @@ export default function SignIn() {
         await signUp(email.trim(), password, name.trim());
         Alert.alert(
           'Account created',
-          'If email confirmation is on in your Supabase project, confirm the link first, then sign in.',
+          'If email confirmation is on, tap the link we sent you to confirm and sign in automatically. Otherwise you can sign in now.',
         );
         setMode('in');
         return;

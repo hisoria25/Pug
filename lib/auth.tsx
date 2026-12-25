@@ -16,6 +16,25 @@ function timeout(ms: number): Promise<'timeout'> {
   return new Promise((resolve) => setTimeout(() => resolve('timeout'), ms));
 }
 
+/**
+ * Shared by (auth)/reset-password and (auth)/confirm-email: Supabase puts
+ * the one-time tokens from an auth email link in the URL fragment (the same
+ * implicit-flow shape it uses on web). detectSessionInUrl is off for this
+ * RN app (see lib/supabase.ts), so they're exchanged for a session by hand.
+ * Returns an error message, or null on success.
+ */
+export async function exchangeAuthLinkTokens(url: string): Promise<string | null> {
+  const fragment = url.split('#')[1];
+  const params = new URLSearchParams(fragment ?? '');
+  const access_token = params.get('access_token');
+  const refresh_token = params.get('refresh_token');
+  if (!access_token || !refresh_token) {
+    return 'This link is invalid or has expired. Request a new one.';
+  }
+  const { error } = await supabase.auth.setSession({ access_token, refresh_token });
+  return error ? error.message : null;
+}
+
 interface AuthState {
   session: Session | null;
   loading: boolean;
@@ -95,7 +114,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { error } = await supabase.auth.signUp({
         email,
         password,
-        options: { data: { full_name: fullName, role: 'owner' } },
+        options: {
+          data: { full_name: fullName, role: 'owner' },
+          emailRedirectTo: Linking.createURL('/confirm-email'),
+        },
       });
       if (error) throw error;
     },
