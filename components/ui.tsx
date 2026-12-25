@@ -6,6 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { font, radius, space, useTheme } from '../theme';
 import { useToastQueue } from '../lib/toast';
+import { Sentry } from '../lib/sentry';
 
 export function Screen({ children }: { children: React.ReactNode }) {
   const t = useTheme();
@@ -245,6 +246,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
     console.error('[ErrorBoundary]', error, info.componentStack);
+    Sentry.captureException(error, { contexts: { react: { componentStack: info.componentStack } } });
   }
 
   render() {

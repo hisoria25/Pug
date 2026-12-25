@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { errorMessage, useToast } from './toast';
+import { Sentry } from './sentry';
 
 /**
  * Wraps the app in a react-query client whose cache-level onError
@@ -13,10 +14,16 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
     () =>
       new QueryClient({
         queryCache: new QueryCache({
-          onError: (error) => toast.show(errorMessage(error)),
+          onError: (error) => {
+            toast.show(errorMessage(error));
+            Sentry.captureException(error);
+          },
         }),
         mutationCache: new MutationCache({
-          onError: (error) => toast.show(errorMessage(error)),
+          onError: (error) => {
+            toast.show(errorMessage(error));
+            Sentry.captureException(error);
+          },
         }),
         defaultOptions: {
           queries: { retry: 1, staleTime: 15_000 },

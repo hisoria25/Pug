@@ -4,12 +4,13 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '../lib/auth';
 import { PetProvider } from '../lib/pet';
+import { Sentry } from '../lib/sentry';
 import { SubscriptionProvider } from '../lib/subscription';
 import { ToastProvider } from '../lib/toast';
 import { QueryProvider } from '../lib/queryClient';
 import { ErrorBoundary, ToastHost } from '../components/ui';
 
-export default function RootLayout() {
+function RootLayout() {
   return (
     <SafeAreaProvider>
       <ToastProvider>
@@ -39,3 +40,7 @@ export default function RootLayout() {
     </SafeAreaProvider>
   );
 }
+
+// Sentry.wrap is a no-op when EXPO_PUBLIC_SENTRY_DSN isn't set (lib/sentry.ts
+// never calls Sentry.init) — safe to apply unconditionally.
+export default Sentry.wrap(RootLayout);
