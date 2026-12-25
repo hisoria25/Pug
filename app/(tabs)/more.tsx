@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Button, Card, Chip, Disclaimer, H2, H3, Loading, P, RowItem, Screen } from '../../components/ui';
+import { Button, Card, Chip, Disclaimer, H2, H3, Loading, P, PremiumGate, RowItem, Screen } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { usePets } from '../../lib/pet';
 import { useSubscription } from '../../lib/subscription';
@@ -90,6 +90,15 @@ export default function More() {
             />
           );
         })}
+        <View style={{ marginTop: 10 }}>
+          <PremiumGate
+            feature="A second (or third) pug"
+            isPremium={isPremium}
+            onUpgrade={() => Alert.alert('Upgrade to Premium', 'See the Premium card above to add another pug.')}
+          >
+            <Button title="+ Add another pug" onPress={() => router.push('/pet/add')} />
+          </PremiumGate>
+        </View>
       </Card>
 
       <Card>
