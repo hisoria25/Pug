@@ -122,6 +122,13 @@ export default function SignIn() {
           variant="ghost"
           onPress={() => setMode(mode === 'in' ? 'up' : 'in')}
         />
+        {mode === 'in' && (
+          <Button
+            title="Forgot password?"
+            variant="ghost"
+            onPress={() => router.push('/(auth)/forgot-password')}
+          />
+        )}
       </View>
     </Screen>
   );

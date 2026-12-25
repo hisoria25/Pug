@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Google from 'expo-auth-session/providers/google';
+import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from './supabase';
 import { devAutoLogin } from './devAutoLogin';
@@ -25,6 +26,10 @@ interface AuthState {
   /** false until Google sign-in has real client IDs configured (EXPO_PUBLIC_GOOGLE_*_CLIENT_ID). */
   googleSignInReady: boolean;
   signInWithGoogle: () => Promise<void>;
+  /** Emails a recovery link that deep-links back into (auth)/reset-password. */
+  sendPasswordReset: (email: string) => Promise<void>;
+  /** Call once a recovery-link session is active (see (auth)/reset-password). */
+  updatePassword: (newPassword: string) => Promise<void>;
 }
 
 const Ctx = createContext<AuthState | undefined>(undefined);
@@ -120,6 +125,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     googleSignInReady: googleConfigured && !!googleRequest,
     signInWithGoogle: async () => {
       await promptGoogleAsync();
+    },
+    sendPasswordReset: async (email) => {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: Linking.createURL('/reset-password'),
+      });
+      if (error) throw error;
+    },
+    updatePassword: async (newPassword) => {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
     },
   };
 
