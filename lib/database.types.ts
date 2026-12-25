@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
@@ -20,15 +20,16 @@ export type Database = {
           appointment_id: string
           created_at: string
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           type: string
         }
+        ComputedFields: never
         Insert: {
           actor_profile_id: string
           appointment_id: string
           created_at?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           type: string
         }
         Update: {
@@ -36,7 +37,7 @@ export type Database = {
           appointment_id?: string
           created_at?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           type?: string
         }
         Relationships: [
@@ -70,6 +71,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           clinic_id: string
           created_at?: string
@@ -135,6 +137,7 @@ export type Database = {
           pet_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           done?: boolean
           id?: string
@@ -168,6 +171,7 @@ export type Database = {
           pet_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           clinic_id: string
           created_at?: string
@@ -233,6 +237,7 @@ export type Database = {
           verified: boolean
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           area?: string | null
@@ -300,6 +305,7 @@ export type Database = {
           kitchen_id: string
           min_order: number | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           area: string
@@ -337,6 +343,7 @@ export type Database = {
           pet_id: string
           title: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expiry_date?: string | null
@@ -382,6 +389,7 @@ export type Database = {
           transition_start: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           activity?: string | null
           allergies?: string | null
@@ -427,6 +435,7 @@ export type Database = {
           city: string | null
           commission_pct: number
           created_at: string
+          currency: string
           delivery_promise: string | null
           id: string
           name: string
@@ -435,12 +444,14 @@ export type Database = {
           story: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           badges?: string[] | null
           city?: string | null
           commission_pct?: number
           created_at?: string
+          currency?: string
           delivery_promise?: string | null
           id?: string
           name: string
@@ -455,6 +466,7 @@ export type Database = {
           city?: string | null
           commission_pct?: number
           created_at?: string
+          currency?: string
           delivery_promise?: string | null
           id?: string
           name?: string
@@ -485,6 +497,7 @@ export type Database = {
           kind: string
           pet_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date?: string
@@ -532,6 +545,7 @@ export type Database = {
           start_date: string | null
           vet_visit_id: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -599,6 +613,7 @@ export type Database = {
           price_per_100g: number | null
           protein: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           allergens?: string | null
@@ -646,6 +661,7 @@ export type Database = {
           qty: number
           unit_price: number | null
         }
+        ComputedFields: never
         Insert: {
           grams_each?: number | null
           id?: string
@@ -698,6 +714,7 @@ export type Database = {
           type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cadence?: string | null
           created_at?: string
@@ -779,6 +796,7 @@ export type Database = {
           species: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           breed?: string
           colour?: string | null
@@ -842,6 +860,7 @@ export type Database = {
           role: Database["public"]["Enums"]["user_role"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           city?: string | null
           country?: string | null
@@ -883,6 +902,7 @@ export type Database = {
           source_type: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -928,6 +948,45 @@ export type Database = {
           },
         ]
       }
+      subscriptions: {
+        Row: {
+          expires_at: string | null
+          id: string
+          owner_id: string
+          platform: string | null
+          product_id: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at?: string | null
+          id?: string
+          owner_id: string
+          platform?: string | null
+          product_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          expires_at?: string | null
+          id?: string
+          owner_id?: string
+          platform?: string | null
+          product_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vaccinations: {
         Row: {
           batch_no: string | null
@@ -943,6 +1002,7 @@ export type Database = {
           pet_id: string
           vet_name: string | null
         }
+        ComputedFields: never
         Insert: {
           batch_no?: string | null
           clinic_id?: string | null
@@ -996,6 +1056,7 @@ export type Database = {
           pet_id: string
           reason: string | null
         }
+        ComputedFields: never
         Insert: {
           appointment_id?: string | null
           clinic_id?: string | null
@@ -1049,6 +1110,7 @@ export type Database = {
           kg: number
           pet_id: string
         }
+        ComputedFields: never
         Insert: {
           body_condition_score?: number | null
           date?: string
@@ -1087,7 +1149,7 @@ export type Database = {
       }
       kitchen_can_see_pet: { Args: { p_pet: string }; Returns: boolean }
       my_role: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["user_role"]
       }
       vet_can_see_pet: { Args: { p_pet: string }; Returns: boolean }
